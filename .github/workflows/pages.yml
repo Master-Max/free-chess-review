@@ -22,6 +22,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check the engine is self-hosted in the build
+        run: test -s dist/engine/stockfish-18-lite-single.js && test -s dist/engine/stockfish-18-lite-single.wasm
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

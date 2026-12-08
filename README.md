@@ -37,8 +37,14 @@ npm test         # unit tests
 npm run build    # static site in dist/
 ```
 
-The build is a static site with relative paths, so it can be hosted anywhere. The included workflow
-(`.github/workflows/pages.yml`) deploys it to GitHub Pages: enable Pages → "GitHub Actions" in the repository settings.
+The build is a static site with relative paths, so it can be hosted anywhere, including a subpath.
+The Stockfish files are served from the same origin (`engine/`), so no CDN or special headers are needed.
+
+### GitHub Pages
+
+The included workflow (`.github/workflows/pages.yml`) tests, builds and deploys the site on every push to `main`.
+One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+The site is then at <https://master-max.github.io/free-chess-review/>.
 
 ## Demo build
 
