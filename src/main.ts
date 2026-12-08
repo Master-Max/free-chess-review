@@ -374,8 +374,22 @@ function goTo(ply: number) {
   }
 
   document.querySelectorAll('.mv').forEach((b) => b.classList.toggle('active', Number((b as HTMLElement).dataset.ply) === state.ply));
-  document.querySelector('.mv.active')?.scrollIntoView({ block: 'nearest' });
+  scrollMoveIntoList();
   renderWinChart($('#chart'), r, state.ply, goTo);
+}
+
+/** Keeps the current move visible inside the move list without scrolling the page itself. */
+function scrollMoveIntoList() {
+  const list = $('#moves');
+  const active = list.querySelector<HTMLElement>('.mv.active');
+  if (!active) {
+    list.scrollTop = 0;
+    return;
+  }
+  const top = active.offsetTop; // .moves is position: relative, so this is relative to the list
+  const bottom = top + active.offsetHeight;
+  if (top < list.scrollTop) list.scrollTop = top - 4;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 4;
 }
 
 function clockFor(color: 'w' | 'b'): string {

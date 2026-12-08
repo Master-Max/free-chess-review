@@ -65,7 +65,7 @@ textarea {
   padding: .7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical;
 }
 .row { display: flex; gap: .6rem; align-items: center; margin-top: .6rem; flex-wrap: wrap; }
-button { font: inherit; cursor: pointer; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .primary { background: var(--accent); color: var(--accent-ink); border: 0; padding: .55rem 1.1rem; border-radius: 8px; font-weight: 700; }
 .primary:disabled { opacity: .6; cursor: progress; }
 .ghost { background: transparent; color: var(--text); border: 1px solid var(--border); padding: .5rem .9rem; border-radius: 8px; }
@@ -93,7 +93,7 @@ button { font: inherit; cursor: pointer; }
 .player { display: flex; gap: .4rem; align-items: center; padding: .35rem 0 .35rem 32px; font-weight: 600; }
 .clock { margin-left: auto; font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--border); padding: 0 .5rem; border-radius: 4px; }
 .nav { display: flex; gap: .4rem; align-items: center; margin: .5rem 0 .8rem 32px; flex-wrap: wrap; }
-.nav button { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .8rem; }
+.nav button { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .8rem; min-width: 44px; min-height: 44px; }
 .comment { margin-left: 32px; min-height: 120px; }
 .comment p { margin: .5rem 0 0; }
 .comment-head { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
@@ -132,7 +132,7 @@ table { border-collapse: collapse; width: 100%; }
 }
 
 /* moves */
-.moves { display: grid; grid-template-columns: 2.6em 1fr 1fr; gap: 2px 4px; max-height: 340px; overflow: auto; }
+.moves { position: relative; display: grid; grid-template-columns: 2.6em 1fr 1fr; gap: 2px 4px; max-height: 340px; overflow: auto; }
 .moves .num { color: var(--muted); text-align: right; padding: .2rem .3rem 0 0; font-variant-numeric: tabular-nums; }
 .mv { text-align: left; background: none; border: 0; color: var(--text); padding: .2rem .4rem; border-radius: 4px; font-weight: 600; }
 .mv:hover { background: var(--bg); }
@@ -155,3 +155,11 @@ table { border-collapse: collapse; width: 100%; }
 .games li { margin-bottom: .3rem; }
 
 .demo-note { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem; }
+
+@media (max-width: 600px) {
+  main { padding: .6rem; }
+  .player, .nav, .comment { margin-left: 0; padding-left: 0; }
+  .nav { gap: .3rem; }
+  .nav button { flex: 1 1 0; padding: .35rem 0; font-size: 1.1rem; }
+  .nav label { flex-basis: 100%; }
+}
