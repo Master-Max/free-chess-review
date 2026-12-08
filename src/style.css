@@ -153,3 +153,5 @@ table { border-collapse: collapse; width: 100%; }
 .wdl .b { background: #2c2b29; }
 .games { padding-left: 1.1rem; }
 .games li { margin-bottom: .3rem; }
+
+.demo-note { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem; }

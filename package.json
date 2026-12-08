@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run eco && tsc --noEmit && vite build",
+    "build:demo": "npm run eco && tsc --noEmit && VITE_DEMO=1 vite build --outDir dist-demo && rm -rf dist-demo/engine",
     "preview": "vite preview",
     "eco": "node scripts/build-eco.mjs",
     "engine": "node scripts/copy-engine.mjs",

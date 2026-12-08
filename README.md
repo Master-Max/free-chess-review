@@ -40,6 +40,12 @@ npm run build    # static site in dist/
 The build is a static site with relative paths, so it can be hosted anywhere. The included workflow
 (`.github/workflows/pages.yml`) deploys it to GitHub Pages: enable Pages → "GitHub Actions" in the repository settings.
 
+## Demo build
+
+`npm run build:demo` builds a version for sandboxed hosts that only allow scripts from public CDNs and no other
+network requests. It loads Stockfish's plain-JavaScript build from jsDelivr, and turns off chess.com/Lichess
+downloads and the historical-games lookup (pasted PGNs work fully).
+
 ## How it works
 
 | Part | File |

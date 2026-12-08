@@ -21,24 +21,46 @@ export class Engine {
   private queue: Promise<unknown> = Promise.resolve();
   private listener: ((line: string) => void) | null = null;
 
-  constructor(url = `${import.meta.env.BASE_URL}engine/stockfish-18-lite-single.js`) {
-    this.worker = new Worker(url);
+  private failed: ((err: Error) => void) | null = null;
+  private error: Error | null = null;
+
+  /** `worker` defaults to the bundled WebAssembly build served next to the page. */
+  constructor(worker: Worker = new Worker(`${import.meta.env.BASE_URL}engine/stockfish-18-lite-single.js`)) {
+    this.worker = worker;
     this.worker.onmessage = (e: MessageEvent) => {
       const line = typeof e.data === 'string' ? e.data : String(e.data);
       this.listener?.(line);
     };
+    this.worker.onerror = (e: ErrorEvent) => {
+      e.preventDefault?.();
+      this.error = new Error(`The chess engine failed to start${e.message ? ` (${e.message})` : ''}.`);
+      this.failed?.(this.error);
+    };
     this.ready = this.handshake();
+  }
+
+  /** Loads a script build of Stockfish from a CDN into a blob worker (used where the page may not fetch .wasm files). */
+  static fromScriptUrl(url: string): Engine {
+    const src = `importScripts(${JSON.stringify(url)});`;
+    return new Engine(new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))));
   }
 
   private send(cmd: string) {
     this.worker.postMessage(cmd);
   }
 
-  private waitFor(pred: (line: string) => boolean, onLine?: (line: string) => void): Promise<string> {
-    return new Promise((resolve) => {
+  private waitFor(pred: (line: string) => boolean, onLine?: (line: string) => void, timeoutMs = 60000): Promise<string> {
+    return new Promise((resolve, reject) => {
+      if (this.error) return reject(this.error);
+      const timer = setTimeout(() => reject(new Error('The chess engine stopped responding. Reload the page and try again.')), timeoutMs);
+      this.failed = (err) => {
+        clearTimeout(timer);
+        reject(err);
+      };
       this.listener = (line) => {
         onLine?.(line);
         if (pred(line)) {
+          clearTimeout(timer);
           this.listener = null;
           resolve(line);
         }
@@ -47,7 +69,7 @@ export class Engine {
   }
 
   private async handshake() {
-    const ok = this.waitFor((l) => l === 'uciok');
+    const ok = this.waitFor((l) => l === 'uciok', undefined, 180000); // allow time to download the engine
     this.send('uci');
     await ok;
     this.send('setoption name Hash value 32');

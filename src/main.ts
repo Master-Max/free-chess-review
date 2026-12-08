@@ -11,6 +11,15 @@ import { SAMPLE_PGN } from './sample';
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** Demo builds (VITE_DEMO=1) run in a sandbox that blocks requests to chess.com and Lichess. */
+const DEMO = import.meta.env.VITE_DEMO === '1';
+const DEMO_ENGINE = 'https://cdn.jsdelivr.net/npm/stockfish@18.0.8/bin/stockfish-18-asm.js';
+if (DEMO) {
+  $('#demo-note').hidden = false;
+  $('#token-field').hidden = true;
+  $('#token-help').hidden = true;
+}
+
 const state: {
   game: ParsedGame | null;
   review: GameReview | null;
@@ -27,7 +36,7 @@ const state: {
 const tokenInput = $<HTMLInputElement>('#token');
 const depthSelect = $<HTMLSelectElement>('#depth');
 tokenInput.value = localStorage.getItem('lichessToken') ?? '';
-depthSelect.value = localStorage.getItem('depth') ?? '14';
+depthSelect.value = localStorage.getItem('depth') ?? (DEMO ? '10' : '14');
 tokenInput.addEventListener('change', () => {
   localStorage.setItem('lichessToken', tokenInput.value.trim());
   if (state.game && state.review) loadHistory();
@@ -62,9 +71,14 @@ async function run() {
   $<HTMLButtonElement>('#analyze').disabled = true;
   try {
     status('Reading game…');
+    if (DEMO && /(chess\.com|lichess\.org)\//i.test(raw) && !/^\s*\[|^\s*1\./m.test(raw)) {
+      throw new Error('This demo can\'t download games from chess.com or Lichess. Paste the PGN instead (on chess.com: Share → PGN → Copy), or try the sample game.');
+    }
     const game = await importGame(raw, status);
     state.game = game;
-    state.engine ??= new Engine();
+    if (DEMO && !state.engine) status('Loading the chess engine (about 10 MB, first time only)…');
+    // The demo page may load scripts from a CDN but not .wasm files, so it uses Stockfish's plain-JavaScript build.
+    state.engine ??= DEMO ? Engine.fromScriptUrl(DEMO_ENGINE) : new Engine();
     const depth = Number(depthSelect.value);
     const evals: PositionEval[] = [];
     progress(0);
@@ -89,6 +103,10 @@ async function run() {
   } catch (e) {
     progress(null);
     status((e as Error).message);
+    if (/engine/i.test((e as Error).message)) {
+      state.engine?.terminate();
+      state.engine = null; // start a fresh engine on the next try
+    }
     console.error(e);
   } finally {
     state.running = false;
@@ -230,6 +248,10 @@ async function loadHistory() {
   const el = $('#history');
   const token = tokenInput.value.trim();
   const game = state.game!;
+  if (DEMO) {
+    el.innerHTML = '<p>Historical games come from the Lichess opening explorer, which this demo can\'t reach. In the full app (<code>npm run dev</code>), add a free Lichess token in Settings to see master and online games that reached the same positions as yours.</p>';
+    return;
+  }
   if (!token) {
     el.innerHTML = `<p>To see master and online games that reached the same positions as yours, add a free Lichess API token in
       <button class="link" id="open-settings">Settings</button>. Lichess requires one for its opening explorer.</p>`;

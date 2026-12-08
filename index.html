@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free Chess Review — game review &amp; coaching</title>
+  <meta name="claude:search" content="A chess game review and coaching tool. Paste a PGN and Stockfish analyses every move in the browser, rating each one from brilliant to blunder, charting win chances move by move, scoring accuracy and explaining mistakes in plain language. Similar to a post-game analysis or game report on a chess site." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
 </head>
 <body>
@@ -20,10 +21,10 @@
         <option value="18">Deep (depth 18, slow)</option>
       </select>
     </label>
-    <label>Lichess API token <span class="muted">(for historical games)</span>
+    <label id="token-field">Lichess API token <span class="muted">(for historical games)</span>
       <input id="token" type="password" autocomplete="off" placeholder="lip_…" />
     </label>
-    <p class="muted small">Historical games come from the Lichess opening explorer, which needs a free personal token.
+    <p id="token-help" class="muted small">Historical games come from the Lichess opening explorer, which needs a free personal token.
       Create one at <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">lichess.org/account/oauth/token</a>
       (no permissions need to be ticked). It's stored only in this browser.</p>
   </section>
@@ -32,6 +33,7 @@
     <section class="card intake" id="intake">
       <h1>Review a game</h1>
       <p class="muted">Paste a chess.com share message or link, a Lichess game link, or a PGN.</p>
+      <p id="demo-note" class="small demo-note" hidden>Demo version: paste a PGN or try the sample game. Downloading games from chess.com or Lichess links, and looking up historical games, need the full app, because this page can't contact other sites.</p>
       <textarea id="game-input" rows="7" spellcheck="false" placeholder="Check out this #chess game: Alice vs Bob - https://www.chess.com/game/live/123456789
 
 …or a PGN:
