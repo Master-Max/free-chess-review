@@ -34,12 +34,18 @@
       <h1>Review a game</h1>
       <p class="muted">Paste a chess.com share message or link, a Lichess game link, or a PGN.</p>
       <p id="demo-note" class="small demo-note" hidden>Demo version: paste a PGN or try the sample game. Downloading games from chess.com or Lichess links, and looking up historical games, need the full app, because this page can't contact other sites.</p>
-      <textarea id="game-input" rows="7" spellcheck="false" placeholder="Check out this #chess game: Alice vs Bob - https://www.chess.com/game/live/123456789
+      <textarea id="game-input" rows="7" spellcheck="false" placeholder="https://www.chess.com/game/123456789
+
+…a Lichess link: https://lichess.org/abcdEFGH
 
 …or a PGN:
 [White &quot;Alice&quot;]
 [Black &quot;Bob&quot;]
 1. e4 e5 2. Nf3 Nc6 …"></textarea>
+      <label id="cc-user-field" class="cc-user" hidden>Your chess.com username
+        <span class="muted small">chess.com links don't say who played, so the app looks the game up in your games. Saved in this browser.</span>
+        <input id="cc-user" type="text" inputmode="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. MerksTheMild" />
+      </label>
       <div class="row">
         <button id="analyze" class="primary">Review game</button>
         <button id="sample" class="ghost">Try a sample game</button>
