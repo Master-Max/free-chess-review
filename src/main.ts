@@ -13,7 +13,11 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 /** Demo builds (VITE_DEMO=1) run in a sandbox that blocks requests to chess.com and Lichess. */
 const DEMO = import.meta.env.VITE_DEMO === '1';
-const DEMO_ENGINE = 'https://cdn.jsdelivr.net/npm/stockfish@18.0.8/bin/stockfish-18-asm.js';
+// Stockfish 10's asm.js build: one 1.6 MB script, small enough for public CDNs (the Stockfish 18 package is too big for jsDelivr).
+const DEMO_ENGINE = [
+  'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js',
+  'https://unpkg.com/stockfish.js@10.0.2/stockfish.js',
+];
 if (DEMO) {
   $('#demo-note').hidden = false;
   $('#token-field').hidden = true;
@@ -76,9 +80,9 @@ async function run() {
     }
     const game = await importGame(raw, status);
     state.game = game;
-    if (DEMO && !state.engine) status('Loading the chess engine (about 10 MB, first time only)…');
+    if (DEMO && !state.engine) status('Loading the chess engine…');
     // The demo page may load scripts from a CDN but not .wasm files, so it uses Stockfish's plain-JavaScript build.
-    state.engine ??= DEMO ? Engine.fromScriptUrl(DEMO_ENGINE) : new Engine();
+    state.engine ??= DEMO ? Engine.fromScriptUrls(DEMO_ENGINE) : new Engine();
     const depth = Number(depthSelect.value);
     const evals: PositionEval[] = [];
     progress(0);

@@ -39,9 +39,17 @@ export class Engine {
     this.ready = this.handshake();
   }
 
-  /** Loads a script build of Stockfish from a CDN into a blob worker (used where the page may not fetch .wasm files). */
-  static fromScriptUrl(url: string): Engine {
-    const src = `importScripts(${JSON.stringify(url)});`;
+  /**
+   * Loads a plain-JavaScript build of Stockfish from a CDN into a blob worker (for pages that may load
+   * scripts from CDNs but not fetch .wasm files). Each URL is tried in turn.
+   */
+  static fromScriptUrls(urls: string[]): Engine {
+    const src = `const urls = ${JSON.stringify(urls)};
+let lastError;
+for (const u of urls) {
+  try { importScripts(u); lastError = null; break; } catch (e) { lastError = e; }
+}
+if (lastError) throw lastError;`;
     return new Engine(new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))));
   }
 

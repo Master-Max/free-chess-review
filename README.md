@@ -43,7 +43,7 @@ The build is a static site with relative paths, so it can be hosted anywhere. Th
 ## Demo build
 
 `npm run build:demo` builds a version for sandboxed hosts that only allow scripts from public CDNs and no other
-network requests. It loads Stockfish's plain-JavaScript build from jsDelivr, and turns off chess.com/Lichess
+network requests. It loads Stockfish 10's 1.6 MB plain-JavaScript build (`stockfish.js@10.0.2`) from jsDelivr or unpkg, since the Stockfish 18 package is too large for jsDelivr, and turns off chess.com/Lichess
 downloads and the historical-games lookup (pasted PGNs work fully).
 
 ## How it works
