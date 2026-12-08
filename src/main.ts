@@ -7,6 +7,7 @@ import { Board, CLASS_META } from './board';
 import { renderWinChart } from './chart';
 import { findHistoricalMatches, ExplorerAuthError, total, type ExplorerGame, type ExplorerResult } from './explorer';
 import { SAMPLE_PGN } from './sample';
+import { startLogin, finishLogin, logout } from './lichessAuth';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -41,9 +42,29 @@ const tokenInput = $<HTMLInputElement>('#token');
 const depthSelect = $<HTMLSelectElement>('#depth');
 tokenInput.value = localStorage.getItem('lichessToken') ?? '';
 depthSelect.value = localStorage.getItem('depth') ?? (DEMO ? '10' : '14');
-tokenInput.addEventListener('change', () => {
-  localStorage.setItem('lichessToken', tokenInput.value.trim());
+tokenInput.addEventListener('change', () => setToken(tokenInput.value.trim()));
+
+function setToken(token: string) {
+  tokenInput.value = token;
+  localStorage.setItem('lichessToken', token);
+  renderAccount();
   if (state.game && state.review) loadHistory();
+}
+
+function renderAccount() {
+  const has = !!tokenInput.value.trim();
+  $('#lichess-status').textContent = has ? 'Connected to Lichess.' : 'Not connected.';
+  $('#lichess-login').hidden = has;
+  $('#lichess-logout').hidden = !has;
+}
+renderAccount();
+
+/** Logs in with Lichess; the game in the box is reviewed again when the user comes back. */
+const loginWithLichess = () => startLogin(state.review ? $<HTMLTextAreaElement>('#game-input').value : '');
+$('#lichess-login').addEventListener('click', loginWithLichess);
+$('#lichess-logout').addEventListener('click', () => {
+  logout(tokenInput.value.trim());
+  setToken('');
 });
 depthSelect.addEventListener('change', () => localStorage.setItem('depth', depthSelect.value));
 $('#settings-btn').addEventListener('click', () => {
@@ -257,12 +278,10 @@ async function loadHistory() {
     return;
   }
   if (!token) {
-    el.innerHTML = `<p>To see master and online games that reached the same positions as yours, add a free Lichess API token in
-      <button class="link" id="open-settings">Settings</button>. Lichess requires one for its opening explorer.</p>`;
-    $('#open-settings').addEventListener('click', () => {
-      $('#settings').hidden = false;
-      tokenInput.focus();
-    });
+    el.innerHTML = `<p>To see master and online games that reached the same positions as yours, log in with a free Lichess account.
+      Lichess requires one for its opening explorer.</p>
+      <button class="primary" id="history-login">Log in with Lichess</button>`;
+    $('#history-login').addEventListener('click', loginWithLichess);
     return;
   }
   el.innerHTML = '<p class="muted">Searching the Lichess explorer…</p>';
@@ -298,7 +317,12 @@ async function loadHistory() {
     else if (atDev?.lichess && total(atDev.lichess) > 0) renderOpening(atDev.lichess, 'Lichess games');
   } catch (e) {
     if (e instanceof ExplorerAuthError) {
-      el.innerHTML = '<p>Lichess rejected the API token. Check it in Settings (create a new one at lichess.org/account/oauth/token).</p>';
+      el.innerHTML = `<p>Lichess didn't accept your login. Please log in again.</p>
+        <button class="primary" id="history-login">Log in with Lichess</button>`;
+      $('#history-login').addEventListener('click', () => {
+        setToken('');
+        loginWithLichess();
+      });
     } else {
       el.innerHTML = `<p>Couldn't reach the Lichess explorer: ${esc((e as Error).message)}</p>`;
     }
@@ -431,3 +455,20 @@ document.addEventListener('keydown', (e) => {
     nav(map[e.key]);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Coming back from "Log in with Lichess"
+
+if (!DEMO) {
+  finishLogin()
+    .then((r) => {
+      if (!r) return;
+      if (r.token) setToken(r.token);
+      if (r.error) status(r.error);
+      if (r.resume) {
+        $<HTMLTextAreaElement>('#game-input').value = r.resume;
+        run();
+      }
+    })
+    .catch((e) => status(`Lichess login failed: ${(e as Error).message}`));
+}

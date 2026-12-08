@@ -163,3 +163,7 @@ table { border-collapse: collapse; width: 100%; }
   .nav button { flex: 1 1 0; padding: .35rem 0; font-size: 1.1rem; }
   .nav label { flex-basis: 100%; }
 }
+.lichess-account { display: grid; gap: .25rem; font-weight: 600; }
+.lichess-account .row { margin-top: 0; }
+.settings details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+#lichess-login, #lichess-logout, #history-login { min-height: 44px; }
