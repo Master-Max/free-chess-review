@@ -14,13 +14,16 @@ A free game-review and coaching app that runs entirely in your browser. Paste a 
 | Input | Example |
 |---|---|
 | chess.com share message | `Check out this #chess game: Alice vs Bob - https://www.chess.com/live/game/189020742888` |
-| chess.com link | `https://www.chess.com/game/live/189020742888` (players must also be named, see below) |
+| chess.com link | `https://www.chess.com/game/189082619284`, or the `/game/live/`, `/game/daily/`, `/live/game/` and `/analysis/game/` forms |
 | Lichess link | `https://lichess.org/abcdEFGH` |
 | PGN | Any PGN, with or without headers or clock comments |
 
+Pasting a link into the empty box starts the review straight away.
+
 chess.com's public API can't look a game up by its id alone, so the app searches the last 12 months of games
-for the players named in the share message. For a bare link with no player names, paste the PGN instead
-(on chess.com: Share → PGN).
+of the players named in the share message (or in a `?username=` part of the link). A bare link names nobody, so the
+app asks once for your chess.com username, remembers it in this browser, and finds the game in your games.
+For someone else's game, enter one of the players' usernames, or paste the PGN (on chess.com: Share → PGN).
 
 ## Historical games (Lichess token)
 

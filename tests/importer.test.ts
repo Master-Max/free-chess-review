@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { classifyInput, parsePgn, fetchChessComGame } from '../src/importer';
+import { classifyInput, parsePgn, fetchChessComGame, importGame, NeedChessComUsernameError } from '../src/importer';
 import { SAMPLE_PGN } from '../src/sample';
 
 describe('classifyInput', () => {
@@ -10,6 +10,24 @@ describe('classifyInput', () => {
   it('reads a /game/live/ and /game/daily/ link', () => {
     expect(classifyInput('https://www.chess.com/game/live/123456')).toMatchObject({ kind: 'chesscom', gameId: '123456', usernames: [] });
     expect(classifyInput('https://www.chess.com/game/daily/987')).toMatchObject({ kind: 'chesscom', gameType: 'daily', gameId: '987' });
+  });
+  it('reads the bare /game/{id} link chess.com shares now', () => {
+    expect(classifyInput('https://www.chess.com/game/189082619284')).toEqual({ kind: 'chesscom', gameType: null, gameId: '189082619284', usernames: [] });
+    expect(classifyInput('  https://chess.com/game/189082619284?move=12  ')).toMatchObject({ kind: 'chesscom', gameId: '189082619284' });
+  });
+  it('reads other chess.com link shapes', () => {
+    expect(classifyInput('https://www.chess.com/daily/game/555666')).toMatchObject({ gameType: 'daily', gameId: '555666' });
+    expect(classifyInput('https://www.chess.com/analysis/game/live/123456789?tab=review')).toMatchObject({ gameType: 'live', gameId: '123456789' });
+    expect(classifyInput('https://www.chess.com/live#g=1234567')).toMatchObject({ gameType: 'live', gameId: '1234567' });
+    expect(classifyInput('https://www.chess.com/member/hikaru').kind).toBe('unknown');
+  });
+  it('picks up ?username= from a link', () => {
+    expect(classifyInput('https://www.chess.com/game/live/123456?username=MerksTheMild')).toMatchObject({ usernames: ['MerksTheMild'] });
+    expect(classifyInput('Alice vs Bob - https://www.chess.com/game/live/123456?username=bob')).toMatchObject({ usernames: ['Alice', 'Bob'] });
+  });
+  it('does not mistake lichess tool pages for games', () => {
+    expect(classifyInput('https://lichess.org/analysis').kind).toBe('unknown');
+    expect(classifyInput('https://lichess.org/training').kind).toBe('unknown');
   });
   it('reads lichess links', () => {
     expect(classifyInput('https://lichess.org/abcdEFGH')).toEqual({ kind: 'lichess', gameId: 'abcdEFGH' });
@@ -50,7 +68,27 @@ describe('fetchChessComGame', () => {
     expect(pgn).toBe('1. e4 *');
     expect(fetchFn.mock.calls[0][0]).toBe('https://api.chess.com/pub/player/a/games/archives');
   });
-  it('explains what to do with no usernames', async () => {
-    await expect(fetchChessComGame('42', [])).rejects.toThrow(/PGN/);
+  it('asks for a username when there is none', async () => {
+    await expect(fetchChessComGame('42', ['', ' '])).rejects.toBeInstanceOf(NeedChessComUsernameError);
+  });
+  it('says so when the username does not exist', async () => {
+    const fetchFn = vi.fn(async () => new Response('{}', { status: 404 }));
+    await expect(fetchChessComGame('42', ['nobody'], () => {}, fetchFn as unknown as typeof fetch)).rejects.toThrow(/no player called nobody/);
+  });
+  it('finds a bare-link game through the saved username', async () => {
+    const urls: string[] = [];
+    const fetchFn = vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.endsWith('/games/archives')) return new Response(JSON.stringify({ archives: ['https://api.chess.com/pub/player/merksthemild/games/2026/12'] }));
+      return new Response(JSON.stringify({ games: [{ url: 'https://www.chess.com/game/live/189082619284', pgn: '[White "a"]\n\n1. e4 e5 *' }] }));
+    });
+    vi.stubGlobal('fetch', fetchFn);
+    try {
+      const g = await importGame('https://www.chess.com/game/189082619284', undefined, { chessComUsername: 'MerksTheMild' });
+      expect(g.sans).toEqual(['e4', 'e5']);
+      expect(urls[0]).toBe('https://api.chess.com/pub/player/merksthemild/games/archives');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

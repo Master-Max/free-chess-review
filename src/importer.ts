@@ -15,7 +15,7 @@ export interface ParsedGame {
 
 export type InputKind =
   | { kind: 'pgn'; pgn: string }
-  | { kind: 'chesscom'; gameId: string; gameType: 'live' | 'daily'; usernames: string[] }
+  | { kind: 'chesscom'; gameId: string; gameType: 'live' | 'daily' | null; usernames: string[] }
   | { kind: 'lichess'; gameId: string }
   | { kind: 'unknown' };
 
@@ -24,17 +24,24 @@ export function classifyInput(raw: string): InputKind {
   const text = raw.trim();
   if (!text) return { kind: 'unknown' };
 
-  const cc = text.match(/chess\.com\/(?:game\/)?(live|daily)\/(?:game\/)?(\d+)/i)
-    ?? text.match(/chess\.com\/game\/(live|daily)\/(\d+)/i);
+  // chess.com game links come in several shapes:
+  //   /game/123  /game/live/123  /game/daily/123  /live/game/123  /daily/game/123
+  //   /analysis/game/live/123  /live#g=123  plus query strings such as ?username=alice&move=5
+  const cc = text.match(/chess\.com\/(?:analysis\/)?(?:game\/)?(?:(live|daily)\/)?(?:game\/)?(\d+)/i)
+    ?? text.match(/chess\.com\/(live|daily)\/?#g=(\d+)/i);
   const looksLikePgn = /^\s*\[\w+\s+"/m.test(text) || /^\s*1\.\s*\S+/m.test(text);
   if (cc && !looksLikePgn) {
     const usernames: string[] = [];
     // "Check out this #chess game: Alice vs Bob - https://..."
     const vs = text.match(/([A-Za-z0-9_-]{2,})\s+vs\.?\s+([A-Za-z0-9_-]{2,})/i);
     if (vs) usernames.push(vs[1], vs[2]);
-    return { kind: 'chesscom', gameType: cc[1].toLowerCase() as 'live' | 'daily', gameId: cc[2], usernames };
+    // Links shared from the app or a profile often carry ?username=alice
+    const q = text.match(/chess\.com\/\S*?[?&]username=([A-Za-z0-9_-]{2,})/i);
+    if (q && !usernames.some((u) => u.toLowerCase() === q[1].toLowerCase())) usernames.push(q[1]);
+    const gameType = cc[1] ? (cc[1].toLowerCase() as 'live' | 'daily') : null;
+    return { kind: 'chesscom', gameType, gameId: cc[2], usernames };
   }
-  const li = text.match(/lichess\.org\/([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:\/(?:white|black))?(?:[#?/].*)?$/m);
+  const li = text.match(/lichess\.org\/(?!(?:analysis|training|practice|streamer|insights)\b)([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:\/(?:white|black))?(?:[#?/].*)?$/m);
   if (li && !looksLikePgn) return { kind: 'lichess', gameId: li[1] };
   if (looksLikePgn) return { kind: 'pgn', pgn: text };
   return { kind: 'unknown' };
@@ -88,10 +95,21 @@ function parseClock(comment: string | undefined): number | null {
 
 interface ChessComGame { url: string; pgn?: string; end_time?: number }
 
+/** Thrown when a chess.com link names no players, so the app has to ask whose game it is. */
+export class NeedChessComUsernameError extends Error {
+  constructor() {
+    super(
+      'chess.com only lets apps look games up by player, and that link has no player names. ' +
+      'Enter your chess.com username (or either player\'s) below and tap Review game again.',
+    );
+    this.name = 'NeedChessComUsernameError';
+  }
+}
+
 /**
- * Finds a chess.com game through the public API (api.chess.com). The API has no
- * "game by id" endpoint, so we look through the monthly archives of the players
- * named in the share message, newest first.
+ * Finds a chess.com game through the public API (api.chess.com, which allows
+ * cross-origin requests). The API has no "game by id" endpoint, so we look
+ * through the monthly archives of the given players, newest first.
  */
 export async function fetchChessComGame(
   gameId: string,
@@ -99,18 +117,17 @@ export async function fetchChessComGame(
   onProgress: (msg: string) => void = () => {},
   fetchFn: typeof fetch = fetch,
 ): Promise<string> {
-  if (usernames.length === 0) {
-    throw new Error(
-      'That chess.com link has no player names, and chess.com only lets apps look games up by player. ' +
-      'Paste the whole share message ("… Alice vs Bob - https://…"), or download the PGN from chess.com (Share → PGN) and paste it here.',
-    );
-  }
-  for (const user of usernames) {
+  const trimmed = usernames.map((u) => u.trim()).filter(Boolean);
+  const users = [...new Map(trimmed.map((u) => [u.toLowerCase(), u])).values()];
+  if (users.length === 0) throw new NeedChessComUsernameError();
+  const notFound: string[] = [];
+  for (const user of users) {
     const name = user.toLowerCase();
     onProgress(`Looking up ${user}'s games on chess.com…`);
     let archives: string[];
     try {
       const res = await fetchFn(`https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`);
+      if (res.status === 404) { notFound.push(user); continue; }
       if (!res.ok) continue;
       archives = ((await res.json()) as { archives: string[] }).archives ?? [];
     } catch {
@@ -130,9 +147,12 @@ export async function fetchChessComGame(
       }
     }
   }
+  if (notFound.length === users.length) {
+    throw new Error(`chess.com has no player called ${users.join(' or ')}. Check the username and try again.`);
+  }
   throw new Error(
-    `Couldn't find chess.com game ${gameId} in the recent games of ${usernames.join(' or ')}. ` +
-    'You can paste the PGN instead (on chess.com: Share → PGN → Copy).',
+    `Couldn't find chess.com game ${gameId} in the last 12 months of games by ${users.join(' or ')}. ` +
+    'If it is someone else\'s game, enter one of the players\' usernames below, or paste the PGN instead (on chess.com: Share → PGN → Copy).',
   );
 }
 
@@ -145,13 +165,18 @@ export async function fetchLichessGame(gameId: string, fetchFn: typeof fetch = f
 }
 
 /** Resolves whatever the user pasted into a parsed game. */
-export async function importGame(raw: string, onProgress?: (msg: string) => void): Promise<ParsedGame> {
+export async function importGame(
+  raw: string,
+  onProgress?: (msg: string) => void,
+  opts: { chessComUsername?: string } = {},
+): Promise<ParsedGame> {
   const input = classifyInput(raw);
   switch (input.kind) {
     case 'pgn':
       return parsePgn(input.pgn);
     case 'chesscom':
-      return parsePgn(await fetchChessComGame(input.gameId, input.usernames, onProgress));
+      // Players named in the link first, then the username the person gave us.
+      return parsePgn(await fetchChessComGame(input.gameId, [...input.usernames, opts.chessComUsername ?? ''], onProgress));
     case 'lichess':
       onProgress?.('Downloading game from Lichess…');
       return parsePgn(await fetchLichessGame(input.gameId));

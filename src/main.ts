@@ -1,5 +1,5 @@
 import './style.css';
-import { importGame, type ParsedGame } from './importer';
+import { importGame, classifyInput, NeedChessComUsernameError, type ParsedGame } from './importer';
 import { Engine } from './engine';
 import { buildReview, terminalEval, type GameReview, type PositionEval, type Classification } from './analysis';
 import { buildCoachReport, type CoachReport } from './coach';
@@ -62,6 +62,36 @@ const progress = (frac: number | null) => {
   if (frac !== null) $<HTMLElement>('.progress .bar').style.width = `${Math.round(frac * 100)}%`;
 };
 
+// chess.com links don't name the players, so we ask once for the person's own
+// chess.com username and look the game up in their archive.
+const gameInput = $<HTMLTextAreaElement>('#game-input');
+const ccUserField = $('#cc-user-field');
+const ccUserInput = $<HTMLInputElement>('#cc-user');
+ccUserInput.value = localStorage.getItem('chesscomUsername') ?? '';
+ccUserInput.addEventListener('change', () => localStorage.setItem('chesscomUsername', ccUserInput.value.trim()));
+ccUserInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+const syncChessComField = () => {
+  if (DEMO) return;
+  const input = classifyInput(gameInput.value);
+  if (input.kind === 'chesscom' && input.usernames.length === 0) ccUserField.hidden = false;
+};
+gameInput.addEventListener('input', syncChessComField);
+// Pasting a game link into an empty box starts the review straight away (handy on phones).
+gameInput.addEventListener('paste', () => {
+  const wasEmpty = gameInput.value.trim() === '';
+  setTimeout(() => {
+    syncChessComField();
+    const input = classifyInput(gameInput.value);
+    if (!wasEmpty || DEMO || (input.kind !== 'chesscom' && input.kind !== 'lichess')) return;
+    if (input.kind === 'chesscom' && input.usernames.length === 0 && !ccUserInput.value.trim()) {
+      status('Enter your chess.com username, then tap Review game.');
+      ccUserInput.focus();
+    } else {
+      run();
+    }
+  });
+});
+
 $('#sample').addEventListener('click', () => {
   $<HTMLTextAreaElement>('#game-input').value = SAMPLE_PGN;
   run();
@@ -70,7 +100,7 @@ $('#analyze').addEventListener('click', run);
 
 async function run() {
   if (state.running) return;
-  const raw = $<HTMLTextAreaElement>('#game-input').value;
+  const raw = gameInput.value;
   state.running = true;
   $<HTMLButtonElement>('#analyze').disabled = true;
   try {
@@ -78,7 +108,9 @@ async function run() {
     if (DEMO && /(chess\.com|lichess\.org)\//i.test(raw) && !/^\s*\[|^\s*1\./m.test(raw)) {
       throw new Error('This demo can\'t download games from chess.com or Lichess. Paste the PGN instead (on chess.com: Share → PGN → Copy), or try the sample game.');
     }
-    const game = await importGame(raw, status);
+    const chessComUsername = ccUserInput.value.trim();
+    if (chessComUsername) localStorage.setItem('chesscomUsername', chessComUsername);
+    const game = await importGame(raw, status, { chessComUsername });
     state.game = game;
     if (DEMO && !state.engine) status('Loading the chess engine…');
     // The demo page may load scripts from a CDN but not .wasm files, so it uses Stockfish's plain-JavaScript build.
@@ -107,6 +139,10 @@ async function run() {
   } catch (e) {
     progress(null);
     status((e as Error).message);
+    if (e instanceof NeedChessComUsernameError) {
+      ccUserField.hidden = false;
+      ccUserInput.focus();
+    }
     if (/engine/i.test((e as Error).message)) {
       state.engine?.terminate();
       state.engine = null; // start a fresh engine on the next try
