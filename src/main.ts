@@ -1,10 +1,10 @@
 import './style.css';
-import { setupPwa } from './pwa';
 import { importGame, classifyInput, NeedChessComUsernameError, type ParsedGame } from './importer';
 import { Engine } from './engine';
 import { buildReview, terminalEval, type GameReview, type PositionEval, type Classification } from './analysis';
 import { buildCoachReport, type CoachReport } from './coach';
 import { Board, CLASS_META } from './board';
+import { setupPwa } from './pwa';
 import { renderWinChart } from './chart';
 import { findHistoricalMatches, ExplorerAuthError, total, type ExplorerGame, type ExplorerResult } from './explorer';
 import { SAMPLE_PGN } from './sample';
