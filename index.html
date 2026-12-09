@@ -5,13 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free Chess Review — game review &amp; coaching</title>
   <meta name="claude:search" content="A chess game review and coaching tool. Paste a PGN and Stockfish analyses every move in the browser, rating each one from brilliant to blunder, charting win chances move by move, scoring accuracy and explaining mistakes in plain language. Similar to a post-game analysis or game report on a chess site." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#262522" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Chess Review" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">♞ Free Chess Review</div>
-    <button id="settings-btn" class="ghost" aria-expanded="false" aria-controls="settings">Settings</button>
+    <div class="topbar-actions">
+      <button id="install-btn" class="ghost" hidden>Install app</button>
+      <button id="settings-btn" class="ghost" aria-expanded="false" aria-controls="settings">Settings</button>
+    </div>
   </header>
+
+  <div id="ios-install" class="ios-install small" role="note" hidden>
+    <span>Install this app: tap <strong>Share</strong> <svg class="share-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> then <strong>Add to Home Screen</strong>.</span>
+    <button id="ios-install-close" class="ios-install-close" aria-label="Dismiss">✕</button>
+  </div>
 
   <section id="settings" class="card settings" hidden>
     <label>Engine strength

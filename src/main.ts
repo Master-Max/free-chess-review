@@ -7,6 +7,7 @@ import { Board, CLASS_META } from './board';
 import { renderWinChart } from './chart';
 import { findHistoricalMatches, ExplorerAuthError, total, type ExplorerGame, type ExplorerResult } from './explorer';
 import { SAMPLE_PGN } from './sample';
+import { setupPwa } from './pwa';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -23,6 +24,7 @@ if (DEMO) {
   $('#token-field').hidden = true;
   $('#token-help').hidden = true;
 }
+setupPwa(DEMO);
 
 const state: {
   game: ParsedGame | null;

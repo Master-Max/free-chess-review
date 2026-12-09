@@ -49,6 +49,17 @@ The included workflow (`.github/workflows/pages.yml`) tests, builds and deploys 
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 The site is then at <https://master-max.github.io/free-chess-review/>.
 
+## Install as an app
+
+The full build is an installable PWA. On Android or desktop Chrome/Edge, use the **Install app** button in the top bar
+(or the browser's menu). On iPhone and iPad, open the site in Safari and tap **Share → Add to Home Screen**; the app
+shows a one-time hint for this.
+
+After the first visit the app works offline: `npm run build` writes `dist/sw.js`, a service worker that precaches every
+built file, including the self-hosted Stockfish engine (about 7 MB). Pasted PGNs and the sample game can then be
+reviewed with no connection. Requests to chess.com and Lichess are never cached. Icons are in `public/icons` and are
+regenerated from the cburnett knight with `node scripts/make-icons.mjs` (needs Playwright and Chrome).
+
 ## Demo build
 
 `npm run build:demo` builds a version for sandboxed hosts that only allow scripts from public CDNs and no other

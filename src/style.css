@@ -49,6 +49,14 @@ h3 { font-size: .95rem; margin: 1rem 0 .4rem; }
   padding: .7rem 1.2rem; background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .brand { font-weight: 700; font-size: 1.1rem; }
+.topbar-actions { display: flex; gap: .5rem; }
+.ios-install {
+  display: flex; align-items: center; gap: .5rem; padding: .3rem .4rem .3rem 1.2rem;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.ios-install > span { flex: 1; }
+.ios-install .share-icon { vertical-align: -3px; }
+.ios-install-close { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font-size: 1rem; }
 main { max-width: 1240px; margin: 0 auto; padding: 1rem; }
 footer { text-align: center; padding: 1.5rem 1rem 2rem; }
 
