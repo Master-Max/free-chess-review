@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Free Chess Review — game review &amp; coaching</title>
   <meta name="claude:search" content="A chess game review and coaching tool. Paste a PGN and Stockfish analyses every move in the browser, rating each one from brilliant to blunder, charting win chances move by move, scoring accuracy and explaining mistakes in plain language. Similar to a post-game analysis or game report on a chess site." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
@@ -63,29 +63,29 @@
             <div id="board"></div>
           </div>
           <div class="player bottom" id="player-bottom"></div>
-          <div class="nav">
-            <button data-nav="first" title="Start (Home)">⏮</button>
-            <button data-nav="prev" title="Previous (←)">◀</button>
-            <button data-nav="next" title="Next (→)">▶</button>
-            <button data-nav="last" title="End (End)">⏭</button>
-            <button data-nav="flip" title="Flip board (f)">⇅</button>
-            <label class="small"><input type="checkbox" id="show-best" checked /> Best-move arrow</label>
+          <div class="nav" role="toolbar" aria-label="Move navigation">
+            <button data-nav="first" title="Start (Home)" aria-label="First move">⏮</button>
+            <button data-nav="prev" title="Previous (←)" aria-label="Previous move">◀</button>
+            <button data-nav="next" title="Next (→)" aria-label="Next move">▶</button>
+            <button data-nav="last" title="End (End)" aria-label="Last move">⏭</button>
+            <button data-nav="flip" title="Flip board (f)" aria-label="Flip board">⇅</button>
           </div>
+          <label class="small best-toggle"><input type="checkbox" id="show-best" checked /> Best-move arrow</label>
           <div class="card comment" id="comment"></div>
         </div>
 
         <div class="side-col">
-          <div class="card">
+          <div class="card summary-card">
             <h2>Summary</h2>
             <p id="headline" class="headline"></p>
             <div id="summary"></div>
           </div>
-          <div class="card">
+          <div class="card chart-card">
             <h2>Win chance by move</h2>
             <div id="chart" class="chart"></div>
-            <p class="muted small">White's chance of winning after every move, from Stockfish. Click to jump to a move.</p>
+            <p class="muted small">White's chance of winning after every move, from Stockfish. Tap or click the chart to jump to a move.</p>
           </div>
-          <div class="card">
+          <div class="card moves-card">
             <h2>Moves</h2>
             <div id="moves" class="moves"></div>
           </div>

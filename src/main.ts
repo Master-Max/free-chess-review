@@ -1,4 +1,5 @@
 import './style.css';
+import './mobile.css';
 import { importGame, classifyInput, NeedChessComUsernameError, type ParsedGame } from './importer';
 import { Engine } from './engine';
 import { buildReview, terminalEval, type GameReview, type PositionEval, type Classification } from './analysis';
@@ -165,6 +166,7 @@ function moveLabel(i: number) {
 function showReview() {
   const r = state.review!;
   $('#review').hidden = false;
+  document.body.classList.add('reviewing'); // phones: pins the move buttons to the bottom of the screen
   $('#headline').textContent = state.coach!.headline;
   renderSummary(r);
   renderMoveList(r);
@@ -446,6 +448,23 @@ document.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((b) =>
   b.addEventListener('click', () => nav(b.dataset.nav!)),
 );
 $('#show-best').addEventListener('change', () => goTo(state.ply));
+
+// Swipe left or right on the board to step through moves (vertical swipes still scroll the page).
+{
+  const boardEl = $('#board');
+  let start: { x: number; y: number; id: number } | null = null;
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  boardEl.addEventListener('pointercancel', () => (start = null));
+  boardEl.addEventListener('pointerup', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) nav(dx < 0 ? 'next' : 'prev');
+  });
+}
 
 function nav(action: string) {
   if (!state.review) return;
