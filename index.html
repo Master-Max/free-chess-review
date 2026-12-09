@@ -37,12 +37,23 @@
         <option value="18">Deep (depth 18, slow)</option>
       </select>
     </label>
-    <label id="token-field">Lichess API token <span class="muted">(for historical games)</span>
-      <input id="token" type="password" autocomplete="off" placeholder="lip_…" />
-    </label>
-    <p id="token-help" class="muted small">Historical games come from the Lichess opening explorer, which needs a free personal token.
-      Create one at <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">lichess.org/account/oauth/token</a>
-      (no permissions need to be ticked). It's stored only in this browser.</p>
+    <div id="token-field" class="lichess-account">
+      <span class="small">Lichess account <span class="muted">(for historical games)</span></span>
+      <div class="row">
+        <span id="lichess-status" class="muted small"></span>
+        <button id="lichess-login" class="ghost">Log in with Lichess</button>
+        <button id="lichess-logout" class="ghost" hidden>Log out</button>
+      </div>
+    </div>
+    <details id="token-help" class="small">
+      <summary>Use a personal API token instead</summary>
+      <label>Lichess API token
+        <input id="token" type="password" autocomplete="off" placeholder="lip_…" />
+      </label>
+      <p class="muted">Create one at <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">lichess.org/account/oauth/token</a>
+        (no permissions need to be ticked).</p>
+    </details>
+    <p class="muted small">Lichess requires an account to use its opening explorer. Your login stays in this browser only.</p>
   </section>
 
   <main>
