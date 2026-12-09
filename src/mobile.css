@@ -1,0 +1,112 @@
+/*
+ * Touch and phone layout. Loaded after style.css so these rules win.
+ * Goals: 44px tap targets, no zoom on focus or double-tap, no page jumps
+ * while stepping through moves, and room for the notch and home indicator
+ * when the app runs from the iPhone home screen (viewport-fit=cover).
+ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* no double-tap-to-zoom delay anywhere; pinch zoom still works */
+  touch-action: manipulation;
+}
+body { -webkit-tap-highlight-color: transparent; }
+
+/* Safe areas (zero on desktop and in a normal browser tab). */
+.topbar {
+  padding-top: calc(.7rem + env(safe-area-inset-top));
+  padding-left: calc(1.2rem + env(safe-area-inset-left));
+  padding-right: calc(1.2rem + env(safe-area-inset-right));
+}
+main {
+  padding-left: calc(1rem + env(safe-area-inset-left));
+  padding-right: calc(1rem + env(safe-area-inset-right));
+}
+footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+
+/* Best-move toggle sits under the nav buttons rather than inside them. */
+.best-toggle { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; margin: -.5rem 0 .5rem 32px; cursor: pointer; }
+.best-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+.moves { overscroll-behavior: contain; }
+.summary td:first-child { white-space: nowrap; }
+
+/* Bigger targets wherever the main pointer is a finger. */
+@media (pointer: coarse) {
+  .primary, .ghost { min-height: 44px; }
+  .mv { min-height: 44px; }
+  .moves .num { padding-top: .6rem; }
+  .link { padding: .6rem .1rem; margin: -.6rem -.1rem; }
+  .games .link { padding: .6rem .25rem; }
+}
+
+@media (max-width: 600px) {
+  /* Inputs under 16px make iOS Safari zoom the page on focus. */
+  textarea, input, select, .settings input, .settings select { font-size: 16px; }
+  .settings input, .settings select { max-width: none; min-height: 44px; }
+
+  .topbar { padding-top: calc(.4rem + env(safe-area-inset-top)); padding-bottom: .4rem; }
+  .brand { font-size: 1rem; }
+  main {
+    padding: .6rem calc(.6rem + env(safe-area-inset-right)) .6rem calc(.6rem + env(safe-area-inset-left));
+  }
+  .settings {
+    margin: .6rem calc(.6rem + env(safe-area-inset-right)) 0 calc(.6rem + env(safe-area-inset-left));
+  }
+  .card { padding: .85rem .9rem; }
+  h1 { font-size: 1.25rem; }
+
+  /* Import flow: full-width buttons, status on its own line. */
+  .intake textarea { min-height: 9rem; }
+  .intake .row { gap: .5rem; }
+  .intake .row button { flex: 1 1 auto; white-space: nowrap; }
+  .intake #status:not(:empty) { flex-basis: 100%; }
+
+  /* Board: thinner eval bar so the board gets the width. */
+  .board-wrap { grid-template-columns: 16px 1fr; gap: 4px; }
+  .evalbar .label {
+    left: 0; right: 0; bottom: 4px; font-size: 9px; line-height: 16px;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+  .evalbar.flipped .label { bottom: auto; top: 3px; color: #f2f0ea; }
+  .player { padding: .25rem 0; min-height: 2.1rem; font-size: .95rem; }
+  .best-toggle { margin: 0 0 .25rem; }
+
+  /* Fixed comment height: a longer or shorter comment no longer pushes
+     everything below it up and down (iOS Safari has no scroll anchoring). */
+  .comment { margin: 0 0 .8rem; min-height: 0; height: 10.25rem; overflow-y: auto; overscroll-behavior: contain; }
+  .comment-head { row-gap: .15rem; }
+
+  /* Move controls stay at the bottom of the screen while reviewing,
+     so you can step through moves while reading the move list or coaching. */
+  body.reviewing { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.reviewing .nav {
+    position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; margin: 0;
+    padding: 8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    flex-wrap: nowrap;
+  }
+  .nav button { min-height: 48px; }
+
+  /* Single column: board, then moves, then the chart and summary. */
+  .side-col { display: contents; }
+  .layout { gap: 0; grid-template-columns: minmax(0, 1fr); }
+  .layout > .board-col { order: 0; }
+  .moves-card { order: 1; }
+  .chart-card { order: 2; }
+  .summary-card { order: 3; }
+  .moves { max-height: 15rem; }
+  .winchart { height: 140px; }
+
+  .explorer { display: block; overflow-x: auto; }
+  .wdl { width: 110px; }
+  .summary { font-size: .9rem; }
+  .summary td, .summary th { padding: .22rem .25rem; }
+  .accbox { font-size: 1.05rem; }
+}
+
+/* Horizontal swipes on the board step through moves (handled in main.ts). */
+.board { touch-action: pan-y pinch-zoom; }
