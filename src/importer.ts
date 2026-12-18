@@ -104,7 +104,7 @@ function parseClock(comment: string | undefined): number | null {
 interface ChessComGame { url: string; pgn?: string; end_time?: number }
 
 /** How long one request to chess.com or Lichess may take before we give up on it. */
-export const REQUEST_TIMEOUT_MS = 20000;
+export const REQUEST_TIMEOUT_MS = 15000;
 
 export class RequestTimeoutError extends Error {
   constructor() {
@@ -148,6 +148,15 @@ const getJson = <T>(fetchFn: typeof fetch, url: string, ms?: number) =>
     data: res.ok ? ((await res.json()) as T) : null,
   }), ms);
 
+const MAX_FAILURES_IN_A_ROW = 2;
+
+export class ChessComUnavailableError extends Error {
+  constructor() {
+    super('chess.com isn\'t answering right now, so the game can\'t be downloaded. Try again in a few minutes, or paste the PGN instead (on chess.com: Share → PGN → Copy).');
+    this.name = 'ChessComUnavailableError';
+  }
+}
+
 /** Thrown when a chess.com link names no players, so the app has to ask whose game it is. */
 export class NeedChessComUsernameError extends Error {
   constructor() {
@@ -175,43 +184,50 @@ export async function fetchChessComGame(
   const users = [...new Map(trimmed.map((u) => [u.toLowerCase(), u])).values()];
   if (users.length === 0) throw new NeedChessComUsernameError();
   const notFound: string[] = [];
-  let attempts = 0;
-  let timeouts = 0;
+  // When chess.com is down or rate-limiting us, every request fails (often slowly). Stop after a
+  // couple of failures in a row instead of grinding through 24 months of archives.
+  let failuresInARow = 0;
+  let anySuccess = false;
+  const failed = () => {
+    if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) throw new ChessComUnavailableError();
+  };
+  const succeeded = () => { failuresInARow = 0; anySuccess = true; };
   for (const user of users) {
     const name = user.toLowerCase();
     onProgress(`Looking up ${user}'s games on chess.com…`);
     let archives: string[];
     try {
-      attempts++;
       const res = await getJson<{ archives: string[] }>(fetchFn, `https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`, timeoutMs);
-      if (res.status === 404) { notFound.push(user); continue; }
-      if (!res.ok) continue;
+      if (res.status === 404) { succeeded(); notFound.push(user); continue; }
+      if (!res.ok) { failed(); continue; }
+      succeeded();
       archives = res.data?.archives ?? [];
     } catch (e) {
-      if (e instanceof RequestTimeoutError) timeouts++;
+      if (e instanceof ChessComUnavailableError) throw e;
+      failed();
       continue;
     }
     // Most shared games are recent: check the last 12 months, newest first.
     for (const archive of archives.slice(-12).reverse()) {
       onProgress(`Searching ${user}'s games from ${archive.split('/').slice(-2).join('-')}…`);
+      let games: ChessComGame[];
       try {
-        attempts++;
         const res = await getJson<{ games: ChessComGame[] }>(fetchFn, archive, timeoutMs);
-        if (!res.ok) continue;
-        const games = res.data?.games ?? [];
-        const hit = games.find((g) => g.url && g.url.replace(/\/$/, '').endsWith('/' + gameId));
-        if (hit?.pgn) return hit.pgn;
+        if (!res.ok) { failed(); continue; }
+        succeeded();
+        games = res.data?.games ?? [];
       } catch (e) {
-        if (e instanceof RequestTimeoutError) timeouts++;
-        /* try next month */
+        if (e instanceof ChessComUnavailableError) throw e;
+        failed();
+        continue;
       }
+      const hit = games.find((g) => g.url && g.url.replace(/\/$/, '').endsWith('/' + gameId));
+      if (hit?.pgn) return hit.pgn;
     }
   }
+  if (!anySuccess) throw new ChessComUnavailableError();
   if (notFound.length === users.length) {
     throw new Error(`chess.com has no player called ${users.join(' or ')}. Check the username and try again.`);
-  }
-  if (timeouts > 0 && timeouts === attempts) {
-    throw new Error('chess.com isn\'t responding right now. Check your connection and tap Review game to try again, or paste the PGN instead (on chess.com: Share → PGN → Copy).');
   }
   throw new Error(
     `Couldn't find chess.com game ${gameId} in the last 12 months of games by ${users.join(' or ')}. ` +

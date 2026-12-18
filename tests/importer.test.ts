@@ -90,7 +90,16 @@ describe('fetchChessComGame', () => {
   });
   it('says chess.com is not responding when every request hangs', async () => {
     const fetchFn = vi.fn(() => new Promise<Response>(() => {}));
-    await expect(fetchChessComGame('42', ['A'], () => {}, fetchFn as unknown as typeof fetch, 50)).rejects.toThrow(/isn't responding/);
+    await expect(fetchChessComGame('42', ['A'], () => {}, fetchFn as unknown as typeof fetch, 50)).rejects.toThrow(/isn't answering/);
+    expect(fetchFn).toHaveBeenCalledTimes(1); // one failed archives list per user, no month crawl
+  });
+  it('gives up after two failed months in a row instead of trying all 24', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.endsWith('/games/archives')) return new Response(JSON.stringify({ archives: Array.from({ length: 12 }, (_, i) => `https://api.chess.com/pub/player/a/games/2026/${String(i + 1).padStart(2, '0')}`) }));
+      return new Response('Blocked', { status: 403 });
+    });
+    await expect(fetchChessComGame('42', ['A', 'B'], () => {}, fetchFn as unknown as typeof fetch)).rejects.toThrow(/isn't answering/);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
   });
   it('asks for a username when there is none', async () => {
     await expect(fetchChessComGame('42', ['', ' '])).rejects.toBeInstanceOf(NeedChessComUsernameError);
