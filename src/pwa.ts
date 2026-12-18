@@ -1,5 +1,7 @@
 /** Installable-app support: registers the service worker and offers an install button (or an iOS hint). */
 
+import { iosBrowser, iosInstallSteps, isIos } from './ios-install';
+
 const IOS_HINT_KEY = 'iosInstallHintDismissed';
 
 export function setupPwa(demo: boolean) {
@@ -34,20 +36,21 @@ export function setupPwa(demo: boolean) {
   });
   window.addEventListener('appinstalled', () => (installBtn.hidden = true));
 
-  // iOS Safari has no install prompt, so show a dismissible "Add to Home Screen" hint instead.
-  if (isIosSafari() && localStorage.getItem(IOS_HINT_KEY) !== '1') {
+  // iOS has no install prompt, so show "Add to Home Screen" steps for the browser in use.
+  // The banner can be dismissed; the "Install app" button brings it back.
+  if (isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) {
     const hint = document.querySelector<HTMLElement>('#ios-install')!;
-    hint.hidden = false;
+    document.querySelector('#ios-install-steps')!.innerHTML = iosInstallSteps(iosBrowser(navigator.userAgent));
+    hint.hidden = localStorage.getItem(IOS_HINT_KEY) === '1';
+    installBtn.hidden = false;
+    installBtn.addEventListener('click', () => {
+      if (deferred) return;
+      hint.hidden = !hint.hidden;
+      if (!hint.hidden) localStorage.removeItem(IOS_HINT_KEY);
+    });
     document.querySelector('#ios-install-close')!.addEventListener('click', () => {
       hint.hidden = true;
       localStorage.setItem(IOS_HINT_KEY, '1');
     });
   }
-}
-
-function isIosSafari(): boolean {
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  // Other iOS browsers (Chrome, Firefox, Edge…) add their own tag; only Safari's Share menu has "Add to Home Screen" for sure.
-  return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
 }
