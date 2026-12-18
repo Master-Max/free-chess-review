@@ -175,4 +175,24 @@ table { border-collapse: collapse; width: 100%; }
   .nav button { flex: 1 1 0; padding: .35rem 0; font-size: 1.1rem; }
   .nav label { flex-basis: 100%; }
 }
+
+/* Saved games */
+.recent-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.recent-head h2 { margin: 0; }
+.recent-list { list-style: none; margin: .6rem 0 .4rem; padding: 0; }
+.recent-list li { display: flex; align-items: stretch; border-top: 1px solid var(--border); }
+.recent-list li:first-child { border-top: 0; }
+.recent-list li.current .recent-players { color: var(--accent); }
+.recent-open {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: .6rem; align-items: center;
+  text-align: left; background: none; border: 0; padding: .55rem .2rem; font: inherit; color: inherit; cursor: pointer;
+}
+.recent-open:hover .recent-players { text-decoration: underline; }
+.recent-players { font-weight: 600; overflow-wrap: anywhere; }
+.recent-meta { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-acc { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: .3rem; }
+.recent-del { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.recent-del:hover { color: var(--text); }
+.recent-acc .accbox { font-size: .85rem; min-width: 2.9em; text-align: center; }
+.recent-acc .accbox.black { border: 1px solid #2c2b29; }
 #install-btn { white-space: nowrap; }

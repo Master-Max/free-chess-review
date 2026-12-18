@@ -1,6 +1,6 @@
 import './style.css';
 import './mobile.css';
-import { importGame, classifyInput, NeedChessComUsernameError, type ParsedGame } from './importer';
+import { importGame, parsePgn, classifyInput, NeedChessComUsernameError, type ParsedGame } from './importer';
 import { Engine } from './engine';
 import { buildReview, terminalEval, type GameReview, type PositionEval, type Classification } from './analysis';
 import { buildCoachReport, type CoachReport } from './coach';
@@ -9,6 +9,7 @@ import { setupPwa } from './pwa';
 import { renderWinChart } from './chart';
 import { findHistoricalMatches, ExplorerAuthError, total, type ExplorerGame, type ExplorerResult } from './explorer';
 import { SAMPLE_PGN } from './sample';
+import { listGames, saveGame, getGame, removeGame, clearGames, makeEntry, gameId } from './game-history';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -133,12 +134,11 @@ async function run() {
       }
       progress((i + 1) / game.fens.length);
     }
-    state.review = buildReview(game, evals);
-    state.coach = buildCoachReport(state.review);
     progress(null);
     status('');
-    showReview();
-    loadHistory();
+    openReview(game, evals);
+    if (!saveGame(makeEntry(game, evals, state.review!, depth))) console.warn('Could not save the game: browser storage is full or blocked.');
+    renderRecent();
   } catch (e) {
     progress(null);
     status((e as Error).message);
@@ -156,6 +156,65 @@ async function run() {
     $<HTMLButtonElement>('#analyze').disabled = false;
   }
 }
+
+function openReview(game: ParsedGame, evals: PositionEval[]) {
+  state.game = game;
+  state.review = buildReview(game, evals);
+  state.coach = buildCoachReport(state.review);
+  showReview();
+  loadHistory();
+}
+
+// ---------------------------------------------------------------------------
+// Saved games (localStorage)
+
+const recentList = $('#recent-list');
+
+function renderRecent() {
+  const games = listGames();
+  $('#recent').hidden = games.length === 0;
+  const current = state.game ? gameId(state.game.pgn) : null;
+  const score = (r: string) => (r === '1/2-1/2' ? '½-½' : r);
+  recentList.innerHTML = games.map((g) => {
+    const elo = (e?: string) => (e ? ` <span class="muted">(${esc(e)})</span>` : '');
+    const when = g.date ? g.date.replace(/\./g, '-') : new Date(g.savedAt).toLocaleDateString();
+    return `<li class="${g.id === current ? 'current' : ''}">
+      <button class="recent-open" data-id="${esc(g.id)}">
+        <span class="recent-players">${esc(g.white)}${elo(g.whiteElo)} – ${esc(g.black)}${elo(g.blackElo)}</span>
+        <span class="recent-meta muted small">${esc(score(g.result))} · ${esc(when)}${g.opening ? ` · ${esc(g.opening)}` : ''}</span>
+        <span class="recent-acc small"><span class="accbox white">${g.accuracy.w.toFixed(1)}</span><span class="accbox black">${g.accuracy.b.toFixed(1)}</span></span>
+      </button>
+      <button class="recent-del" data-del="${esc(g.id)}" aria-label="Delete ${esc(g.white)} – ${esc(g.black)}" title="Delete">✕</button>
+    </li>`;
+  }).join('');
+}
+
+recentList.addEventListener('click', (e) => {
+  const target = e.target as HTMLElement;
+  const del = target.closest<HTMLElement>('[data-del]');
+  if (del) {
+    removeGame(del.dataset.del!);
+    renderRecent();
+    return;
+  }
+  const open = target.closest<HTMLElement>('[data-id]');
+  if (!open || state.running) return;
+  const saved = getGame(open.dataset.id!);
+  if (!saved) return renderRecent();
+  try {
+    openReview(parsePgn(saved.pgn), saved.evals);
+    status('');
+    renderRecent();
+  } catch (err) {
+    status(`Couldn't open that saved game: ${(err as Error).message}`);
+  }
+});
+$('#recent-clear').addEventListener('click', () => {
+  if (!confirm('Delete all saved games from this browser?')) return;
+  clearGames();
+  renderRecent();
+});
+renderRecent();
 
 // ---------------------------------------------------------------------------
 // Rendering
