@@ -175,6 +175,8 @@ function showReview() {
   renderCoaching();
   renderOpening();
   goTo(-1);
+  sizeCommentBox();
+  lastCommentWidth = $<HTMLElement>('#comment').clientWidth;
   $('#review').scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -398,25 +400,54 @@ function goTo(ply: number) {
   $('#player-bottom').innerHTML = tag(state.board.flipped ? 'Black' : 'White') + clockFor(state.board.flipped ? 'b' : 'w');
 
   // comment
-  const c = $('#comment');
-  if (!m) {
-    c.innerHTML = `<p class="muted">Starting position. Use ← → or click a move.</p>`;
-  } else {
-    const meta = CLASS_META[m.classification];
-    const comment = state.coach!.comments.get(m.ply)!;
-    c.innerHTML = `
-      <div class="comment-head"><span class="sym big" style="--c:${meta.color}">${meta.symbol}</span>
-        <b>${esc(moveLabel(m.ply))}</b> <span class="tag" style="--c:${meta.color}">${meta.label}</span>
-        <span class="muted small">win chance ${Math.round(m.winBefore)}% → ${Math.round(m.winAfter)}%${m.timeSpent !== null ? ` · ${fmtTime(m.timeSpent)} spent` : ''}</span></div>
-      <p>${esc(comment.text)}</p>
-      ${m.bestSan && m.bestSan !== m.san ? `<p class="small muted">Engine line: ${esc(m.bestLineSan.join(' '))}</p>` : ''}
-      ${arrows.length ? '<p class="small muted">Board shows the position before the move: <span style="color:#629924">green</span> = best move, coloured = move played.</p>' : ''}`;
-  }
+  $('#comment').innerHTML = commentHtml(state.ply, arrows.length > 0);
 
   document.querySelectorAll('.mv').forEach((b) => b.classList.toggle('active', Number((b as HTMLElement).dataset.ply) === state.ply));
   scrollMoveIntoList();
   renderWinChart($('#chart'), r, state.ply, goTo);
 }
+
+function commentHtml(ply: number, withArrowNote: boolean): string {
+  const m = ply >= 0 ? state.review!.moves[ply] : null;
+  if (!m) return `<p class="muted">Starting position. Use ← → or click a move.</p>`;
+  const meta = CLASS_META[m.classification];
+  const comment = state.coach!.comments.get(m.ply)!;
+  return `
+      <div class="comment-head"><span class="sym big" style="--c:${meta.color}">${meta.symbol}</span>
+        <b>${esc(moveLabel(m.ply))}</b> <span class="tag" style="--c:${meta.color}">${meta.label}</span>
+        <span class="muted small">win chance ${Math.round(m.winBefore)}% → ${Math.round(m.winAfter)}%${m.timeSpent !== null ? ` · ${fmtTime(m.timeSpent)} spent` : ''}</span></div>
+      <p>${esc(comment.text)}</p>
+      ${m.bestSan && m.bestSan !== m.san ? `<p class="small muted">Engine line: ${esc(m.bestLineSan.join(' '))}</p>` : ''}
+      ${withArrowNote ? '<p class="small muted">Board shows the position before the move: <span style="color:#629924">green</span> = best move, coloured = move played.</p>' : ''}`;
+}
+
+/**
+ * Gives the comment box the height of the longest comment in this game, so it never
+ * scrolls on its own and stepping through moves never moves the page below it.
+ */
+function sizeCommentBox() {
+  const c = $<HTMLElement>('#comment');
+  const r = state.review;
+  if (!r || $('#review').hidden) return;
+  const current = c.innerHTML;
+  c.style.minHeight = '';
+  let max = 0;
+  for (let ply = -1; ply < r.moves.length; ply++) {
+    const m = ply >= 0 ? r.moves[ply] : null;
+    // the arrow note can show for any move with a better alternative, so count it in
+    const note = !!(m && m.bestUci && m.bestUci !== m.uci && m.drop >= 3);
+    c.innerHTML = commentHtml(ply, note);
+    max = Math.max(max, c.offsetHeight);
+  }
+  c.innerHTML = current;
+  c.style.minHeight = `${max}px`;
+}
+
+let lastCommentWidth = 0;
+window.addEventListener('resize', () => {
+  const w = $<HTMLElement>('#comment').clientWidth;
+  if (w !== lastCommentWidth) { lastCommentWidth = w; sizeCommentBox(); }
+});
 
 /** Keeps the current move visible inside the move list without scrolling the page itself. */
 function scrollMoveIntoList() {
